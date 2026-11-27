@@ -1,3 +1,5 @@
+<img width="1549" height="1170" alt="image" src="https://github.com/user-attachments/assets/b7db80e5-527a-4382-9f25-6091591e839b" />
+
 # Bonbon Logic
 
 A chocolate-box logic puzzle in the style of the 3x3 deduction games. Puzzles are generated on the fly
