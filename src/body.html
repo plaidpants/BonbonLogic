@@ -1,0 +1,579 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="cup" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fffdf8"/><stop offset=".75" stop-color="#efe8dc"/><stop offset="1" stop-color="#cfc5b6"/></radialGradient>
+    <linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a4130"/><stop offset=".45" stop-color="#3f2419"/><stop offset="1" stop-color="#1f100a"/></linearGradient>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3955e"/><stop offset=".45" stop-color="#a7683a"/><stop offset="1" stop-color="#6e3d1d"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd0df"/><stop offset=".45" stop-color="#ef93b4"/><stop offset="1" stop-color="#c25a80"/></linearGradient>
+  </defs>
+</svg>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><h1>Bonbon Logic</h1><span>Nine chocolates · one right box</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnStats" aria-label="Progress">★</button>
+      <button class="icon-btn" id="btnSettings" aria-label="Sound and settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button class="icon-btn" id="btnHelp" aria-label="How to play">?</button>
+    </div>
+  </header>
+
+  <nav class="levels" role="tablist" id="levels"></nav>
+
+  <div class="bar">
+    <div class="nav">
+      <button class="icon-btn" id="prev" aria-label="Previous puzzle">‹</button>
+      <div class="num" id="num"></div>
+      <button class="icon-btn" id="next" aria-label="Next puzzle">›</button>
+    </div>
+    <div class="meta"><span>Time <b id="time">0:00</b></span><span>Hints <b id="hints">0</b></span><span id="solvedTag"></span></div>
+  </div>
+
+  <main class="play">
+    <section class="clues-wrap" aria-label="Clues">
+      <p class="section-label"><span>Clues</span><span id="clueCount"></span></p>
+      <div class="clues" id="clues"></div>
+      <p class="legend-note">A full 3×3 clue shows exact places. A smaller clue can sit anywhere it fits, but it never rotates.</p>
+    </section>
+    <section class="board-wrap" aria-label="Chocolate box">
+      <div class="board-box"><div class="board" id="board"></div></div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="loose" id="loose" aria-label="Chocolates to place"></div>
+      <div class="actions">
+        <button class="btn" id="undo">Undo</button>
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn" id="hint">Hint</button>
+        <button class="btn ghost" id="reveal">Solution</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="dlgHelp" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="hTitle">
+    <h2 id="hTitle">How to play</h2>
+    <p>Put all nine chocolates in the box so that every clue is true. Every puzzle has exactly one answer, and the clues give no more than it takes to find it.</p>
+    <h3>Reading a clue square</h3>
+    <div class="legend" id="legend"></div>
+    <h3>Where clues go</h3>
+    <div class="example" id="example"></div>
+    <p>A 3×3 clue matches the box square for square. A smaller clue is a piece of the box: slide it to wherever it fits and every square in it must match there. Gaps in a clue are left open.</p>
+    <h3>Controls</h3>
+    <p>Drag a chocolate onto the box, or tap a chocolate and then tap a square. Tap a chocolate in the box and tap another square to move or swap it. Drag it back to the tray to remove it. A clue gets a green tick once it is met, or a red mark when nothing on the board can still satisfy it.</p>
+    <p>Music, sound effects and clue marks can be switched on and off under the sliders button at the top.</p>
+    <div class="row"><button class="btn gold" data-close>Got it</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlgWin" hidden>
+  <div class="dialog win-glint" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+    <h2 id="wTitle">Box complete</h2>
+    <p id="winText"></p>
+    <div class="stats"><div><b id="wTime">0:00</b><span>Time</span></div><div><b id="wHints">0</b><span>Hints</span></div><div><b id="wBest">–</b><span>Best</span></div></div>
+    <div class="row"><button class="btn ghost" data-close>Admire it</button><button class="btn gold" id="winNext">Next puzzle</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlgConfirm" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <h2 id="cTitle">Show the solution?</h2>
+    <p>The box fills with the answer and this puzzle won't count as solved.</p>
+    <div class="row"><button class="btn ghost" data-close>Keep trying</button><button class="btn gold" id="confirmYes">Show it</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlgSettings" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <div class="toggle"><label for="optMusic">Background music</label><input type="checkbox" id="optMusic"></div>
+    <div class="toggle"><label for="optSfx">Sound effects</label><input type="checkbox" id="optSfx"></div>
+    <div class="toggle"><label for="optCheck">Mark met and broken clues as I play</label><input type="checkbox" id="optCheck"></div>
+    <div class="row"><button class="btn gold" data-close>Done</button></div>
+  </div>
+</div>
+
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
+
+<div class="scrim" id="dlgStats" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle">Your progress</h2>
+    <div id="statsBody" style="display:grid;gap:8px"></div>
+    <div class="row"><button class="btn gold" data-close>Close</button></div>
+  </div>
+</div>
+
+<script>/*ENGINE*/</script>
+<script>/*AUDIO*/</script>
+<script>
+(function () {
+  'use strict';
+  const E = window.Engine;
+  const LV = E.LEVELS;
+  const LV_NAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', expert: 'Expert' };
+  const SHAPE_NAME = ['round', 'square', 'triangle'], COLOR_NAME = ['dark', 'milk', 'pink'];
+  const CLUE_FILL = ['var(--c-dark)', 'var(--c-milk)', 'var(--c-pink)'];
+  const $ = id => document.getElementById(id);
+
+  // ---------- storage (best effort) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('bonbon:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('bonbon:' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const prefs = Object.assign({ level: 'beginner', check: true, music: true, sfx: true, num: { beginner: 1, intermediate: 1, advanced: 1, expert: 1 } }, store.get('prefs', {}));
+  const solved = store.get('solved', {});
+  const savePrefs = () => store.set('prefs', prefs);
+
+  // ---------- drawing ----------
+  function shapePath(s, cx, cy, size) {
+    const h = size / 2;
+    if (s === 0) return `M${cx - h},${cy}a${h},${h} 0 1,0 ${size},0a${h},${h} 0 1,0 ${-size},0Z`;
+    if (s === 1) { const r = size * 0.16; return `M${cx - h + r},${cy - h}H${cx + h - r}Q${cx + h},${cy - h} ${cx + h},${cy - h + r}V${cy + h - r}Q${cx + h},${cy + h} ${cx + h - r},${cy + h}H${cx - h + r}Q${cx - h},${cy + h} ${cx - h},${cy + h - r}V${cy - h + r}Q${cx - h},${cy - h} ${cx - h + r},${cy - h}Z`; }
+    // rounded triangle, point up
+    const t = size * 1.08, top = cy - t * 0.55, bot = cy + t * 0.42, half = t * 0.56, k = size * 0.12;
+    const A = [cx, top], B = [cx + half, bot], C = [cx - half, bot];
+    const lerp = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+    const f = k / Math.hypot(B[0] - A[0], B[1] - A[1]), g = k / (2 * half);
+    const a1 = lerp(A, B, f), b0 = lerp(B, A, f), b1 = lerp(B, C, g), c0 = lerp(C, B, g), c1 = lerp(C, A, f), a0 = lerp(A, C, f);
+    return `M${a1}L${b0}Q${B} ${b1}L${c0}Q${C} ${c1}L${a0}Q${A} ${a1}Z`.replace(/,/g, ' ').replace(/(\d) (\d|-)/g, '$1,$2');
+  }
+  let cupPath = '';
+  (function () { const n = 26, pts = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 44 : 48; pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (52 + r * Math.sin(a)).toFixed(1)); } cupPath = 'M' + pts.join('L') + 'Z'; })();
+
+  function pieceSVG(p) {
+    const s = E.sh(p), c = E.co(p);
+    const size = s === 2 ? 64 : s === 1 ? 58 : 64, cy = s === 2 ? 50 : 48;
+    const hi = c === 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)', lo = c === 2 ? 'rgba(150,40,80,.45)' : 'rgba(0,0,0,.45)';
+    let rings = '';
+    for (const f of [0.66, 0.36]) {
+      rings += `<path d="${shapePath(s, 50, cy + 1, size * f)}" fill="none" stroke="${lo}" stroke-width="2.2"/>` +
+               `<path d="${shapePath(s, 50, cy - 0.6, size * f)}" fill="none" stroke="${hi}" stroke-width="1.6"/>`;
+    }
+    return `<svg class="piece" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="${cupPath}" fill="url(#cup)" stroke="#bfb3a2" stroke-width=".8"/>
+      <circle cx="50" cy="52" r="38" fill="rgba(0,0,0,.10)"/>
+      <path d="${shapePath(s, 50, cy + 3, size)}" fill="rgba(0,0,0,.35)"/>
+      <path d="${shapePath(s, 50, cy, size)}" fill="url(#g${c})"/>
+      <path d="${shapePath(s, 50, cy, size)}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
+      ${rings}</svg>`;
+  }
+  function clueCellSVG(x) {
+    const filled = x && x.k >= 0, hasShape = x && x.s >= 0;
+    const bg = filled ? CLUE_FILL[x.k] : 'var(--blank)';
+    const stroke = filled ? 'rgba(255,255,255,.92)' : 'var(--ink)';
+    return `<svg class="cell" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23" rx="2.5" fill="${bg}" stroke="${filled ? 'rgba(0,0,0,.18)' : 'var(--paper-line)'}"/>` +
+      (hasShape ? `<path d="${shapePath(x.s, 12, x.s === 2 ? 12.6 : 12, 13)}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>` : '') + `</svg>`;
+  }
+  function describeCell(x) {
+    if (!x || (x.s < 0 && x.k < 0)) return 'open';
+    return [x.k >= 0 ? COLOR_NAME[x.k] : '', x.s >= 0 ? SHAPE_NAME[x.s] : 'chocolate'].filter(Boolean).join(' ');
+  }
+  function clueEl(cl, idx, cs) {
+    const card = document.createElement('div');
+    card.className = 'card' + (cl.fixed ? ' fixed' : '');
+    if (cs) card.style.setProperty('--cs', cs + 'px');
+    const g = document.createElement('div'); g.className = 'g';
+    g.style.gridTemplateColumns = `repeat(${cl.w}, auto)`;
+    const parts = [];
+    for (let r = 0; r < cl.h; r++) for (let c = 0; c < cl.w; c++) {
+      const x = cl.cells.find(y => y.r === r && y.c === c);
+      const d = document.createElement('div');
+      d.style.gridRow = r + 1; d.style.gridColumn = c + 1;
+      if (x || cl.fixed) d.innerHTML = clueCellSVG(x);
+      else d.innerHTML = '<span class="cell"></span>';
+      g.appendChild(d);
+      if (x && (x.s >= 0 || x.k >= 0)) parts.push(`row ${r + 1} column ${c + 1} ${describeCell(x)}`);
+    }
+    card.setAttribute('role', 'img');
+    card.setAttribute('aria-label', `Clue ${idx + 1}, ${cl.fixed ? 'whole box' : cl.h + ' by ' + cl.w + ' piece that can sit anywhere'}: ${parts.join('; ')}`);
+    card.appendChild(g);
+    const b = document.createElement('span'); b.className = 'badge'; card.appendChild(b);
+    return card;
+  }
+
+  // ---------- game state ----------
+  let G = null; // { puzzle, board, locked, undo, hints, elapsed, done, revealed }
+  let sel = null; // { from:'board'|'loose', idx|piece }
+  let lastTick = 0;
+  const key = () => G.puzzle.level + ':' + G.puzzle.seed;
+
+  function load(level, num) {
+    prefs.level = level; prefs.num[level] = num; savePrefs();
+    const puzzle = E.make(level, num);
+    const saved = store.get('game:' + level + ':' + num, null);
+    G = { puzzle, board: new Array(9).fill(-1), locked: new Array(9).fill(false), undo: [], hints: 0, elapsed: 0, done: false, revealed: false };
+    if (saved && Array.isArray(saved.board) && saved.board.length === 9) Object.assign(G, { board: saved.board, locked: saved.locked || G.locked, hints: saved.hints || 0, elapsed: saved.elapsed || 0, done: !!saved.done, revealed: !!saved.revealed });
+    sel = null; lastTick = performance.now();
+    renderAll();
+    setStatus(G.done ? (G.revealed ? 'Solution shown.' : 'Solved. Nicely boxed.') : '', G.done && !G.revealed ? 'good' : '');
+  }
+  function persist() { store.set('game:' + key(), { board: G.board, locked: G.locked, hints: G.hints, elapsed: Math.round(G.elapsed), done: G.done, revealed: G.revealed }); }
+  function pushUndo() { G.undo.push({ board: G.board.slice(), locked: G.locked.slice() }); if (G.undo.length > 200) G.undo.shift(); }
+
+  // ---------- rendering ----------
+  function renderLevels() {
+    const nav = $('levels'); nav.innerHTML = '';
+    LV.forEach((lv, i) => {
+      const b = document.createElement('button');
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(lv === prefs.level));
+      b.innerHTML = `<span>${LV_NAME[lv]}</span><i>${[0, 1, 2, 3].map(d => `<b class="${d <= i ? 'on' : ''}"></b>`).join('')}</i>`;
+      b.onclick = () => { if (lv !== prefs.level) load(lv, prefs.num[lv] || 1); };
+      nav.appendChild(b);
+    });
+  }
+  // Portrait: two rows of loose chocolates only when there is room left under a full-width box.
+  function fitTray() {
+    const l = $('loose'), box = document.querySelector('.board-box');
+    l.classList.remove('two');
+    if (!window.matchMedia('(orientation: portrait)').matches) return;
+    const w = l.clientWidth, spare = box.clientHeight - box.clientWidth;
+    const one = (w - 12) / 9, two = 2 * ((w - 44) / 5) + 2;
+    if (spare >= two - one + 4) l.classList.add('two');
+  }
+  function clueSize() {
+    const w = $('clues').clientWidth || 340, n = G.puzzle.clues.length;
+    const total = G.puzzle.clues.reduce((a, c) => a + c.w, 0) * 28 + n * 26;
+    return total > w * 2 ? 20 : total > w * 1.3 ? 23 : 26;
+  }
+  function renderClues() {
+    const box = $('clues'); box.innerHTML = '';
+    const short = window.matchMedia('(orientation: landscape) and (max-height: 620px)').matches;
+    const cs = short ? ($('clues').clientWidth < 240 ? 19 : Math.min(24, clueSize())) : window.innerWidth < 420 ? clueSize() : window.innerWidth >= 860 ? 34 : 28;
+    G.puzzle.clues.forEach((cl, i) => box.appendChild(clueEl(cl, i, cs)));
+    prevSt = [];
+    $('clueCount').innerHTML = `<span>${LV_NAME[G.puzzle.level]} No. ${G.puzzle.seed}</span><span class="cnt"> · ${G.puzzle.clues.length} cards</span>`;
+    fitTray();
+    updateClueMarks();
+  }
+  let prevSt = [];
+  function updateClueMarks(quiet) {
+    const cards = $('clues').children;
+    let newlyMet = false;
+    G.puzzle.clues.forEach((cl, i) => {
+      const st = prefs.check ? E.clueStatus(cl, G.board) : 'open';
+      if (st === 'done' && prevSt[i] && prevSt[i] !== 'done') newlyMet = true;
+      prevSt[i] = st;
+      cards[i].dataset.st = st;
+      cards[i].querySelector('.badge').textContent = st === 'done' ? '✓' : st === 'bad' ? '!' : '';
+    });
+    if (newlyMet && !quiet && !G.board.every(p => p >= 0)) setTimeout(() => Sound.play('clue'), 130);
+  }
+  function renderBoard() {
+    const b = $('board'); b.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const w = document.createElement('button');
+      w.className = 'well' + (sel && sel.from === 'board' && sel.idx === i ? ' sel' : '');
+      w.dataset.cell = i;
+      const p = G.board[i];
+      w.setAttribute('aria-label', `Row ${((i / 3) | 0) + 1}, column ${i % 3 + 1}: ${p >= 0 ? COLOR_NAME[E.co(p)] + ' ' + SHAPE_NAME[E.sh(p)] : 'empty'}${G.locked[i] ? ', placed by hint' : ''}`);
+      w.innerHTML = (p >= 0 ? pieceSVG(p) : '') + (G.locked[i] ? '<span class="lock"></span>' : '');
+      b.appendChild(w);
+    }
+  }
+  function renderLoose() {
+    const l = $('loose'); l.innerHTML = '';
+    const onBoard = new Set(G.board.filter(p => p >= 0));
+    const order = [0, 3, 6, 1, 4, 7, 2, 5, 8]; // grouped by colour
+    for (const p of order) {
+      const s = document.createElement('button');
+      const here = !onBoard.has(p);
+      s.className = 'slot' + (here ? '' : ' empty') + (sel && sel.from === 'loose' && sel.piece === p ? ' sel' : '');
+      s.dataset.piece = p; s.dataset.here = here ? '1' : '';
+      s.setAttribute('aria-label', here ? `${COLOR_NAME[E.co(p)]} ${SHAPE_NAME[E.sh(p)]}` : 'empty spot');
+      s.innerHTML = here ? pieceSVG(p) : '';
+      l.appendChild(s);
+    }
+  }
+  function fmt(t) { t = Math.floor(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+  function renderMeta() {
+    $('num').innerHTML = `<small>${LV_NAME[G.puzzle.level]}</small>No. ${G.puzzle.seed}`;
+    $('prev').disabled = G.puzzle.seed <= 1;
+    $('hints').textContent = G.hints;
+    $('time').textContent = fmt(G.elapsed);
+    $('solvedTag').innerHTML = solved[key()] ? '<span class="solved-tag">✓ Solved</span>' : '';
+    const busy = G.done;
+    $('hint').disabled = busy; $('reveal').disabled = busy; $('clear').disabled = busy || G.board.every((p, i) => p < 0 || G.locked[i]); $('undo').disabled = busy || !G.undo.length;
+  }
+  function renderAll() { renderLevels(); renderClues(); renderBoard(); renderLoose(); renderMeta(); }
+  function refresh() { renderBoard(); renderLoose(); updateClueMarks(); renderMeta(); persist(); }
+  function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = 'status' + (cls ? ' ' + cls : ''); }
+
+  // ---------- moves ----------
+  function place(piece, cell) { // put piece into cell, from wherever it is
+    if (G.done || G.locked[cell]) return false;
+    const from = G.board.indexOf(piece);
+    if (from >= 0 && G.locked[from]) return false;
+    if (from === cell) return false;
+    pushUndo();
+    const displaced = G.board[cell];
+    G.board[cell] = piece;
+    if (from >= 0) G.board[from] = displaced; // swap (or empties when displaced is -1)
+    Sound.play(displaced >= 0 ? 'swap' : 'place', E.co(piece));
+    afterMove();
+    return true;
+  }
+  function removeFrom(cell) {
+    if (G.done || G.locked[cell] || G.board[cell] < 0) return;
+    pushUndo(); G.board[cell] = -1; Sound.play('remove'); afterMove();
+  }
+  function afterMove() {
+    sel = null; setStatus('');
+    refresh();
+    if (G.board.every(p => p >= 0)) checkWin();
+  }
+  function checkWin() {
+    const ok = G.puzzle.clues.every(cl => E.clueStatus(cl, G.board) === 'done');
+    if (ok) {
+      G.done = true;
+      const k = key(), prev = solved[k];
+      if (!G.revealed) {
+        solved[k] = { t: Math.round(G.elapsed), h: G.hints, best: prev ? Math.min(prev.best || prev.t, Math.round(G.elapsed)) : Math.round(G.elapsed) };
+        store.set('solved', solved);
+      }
+      persist(); renderMeta(); renderBoard();
+      $('board').classList.add('win-glint');
+      setTimeout(() => $('board').classList.remove('win-glint'), 1700);
+      if (!G.revealed) {
+        Sound.play('win'); confetti();
+        $('wTime').textContent = fmt(G.elapsed); $('wHints').textContent = G.hints; $('wBest').textContent = fmt(solved[k].best);
+        $('winText').textContent = `${LV_NAME[G.puzzle.level]} No. ${G.puzzle.seed} is solved${G.hints ? ` with ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ' without hints'}.`;
+        setTimeout(() => open('dlgWin'), 500);
+        setStatus('Solved. Nicely boxed.', 'good');
+      }
+    } else {
+      Sound.play('wrong');
+      const b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      const bad = G.puzzle.clues.filter(cl => E.clueStatus(cl, G.board) !== 'done').length;
+      setStatus(`The box is full, but ${bad} clue${bad > 1 ? 's are' : ' is'} not met yet.`, 'warn');
+    }
+  }
+  function hint() {
+    if (G.done) return;
+    const sol = G.puzzle.solution;
+    let wrong = [], empty = [];
+    for (let i = 0; i < 9; i++) { if (G.locked[i]) continue; if (G.board[i] < 0) empty.push(i); else if (G.board[i] !== sol[i]) wrong.push(i); }
+    const pool = wrong.length ? wrong : empty.length ? empty : [];
+    if (!pool.length) { // everything right but unlocked
+      for (let i = 0; i < 9; i++) if (!G.locked[i]) { pool.push(i); break; }
+    }
+    const cell = pool[Math.floor(Math.random() * pool.length)];
+    pushUndo();
+    const piece = sol[cell], from = G.board.indexOf(piece);
+    if (from >= 0 && from !== cell) G.board[from] = -1;
+    G.board[cell] = piece; G.locked[cell] = true; G.hints++;
+    Sound.play('hint');
+    sel = null;
+    setStatus(wrong.length ? 'Hint: a chocolate was in the wrong place, so it went back to the tray.' : 'Hint placed. The gold dot marks it.', '');
+    refresh();
+    if (G.board.every(p => p >= 0)) checkWin();
+  }
+  function reveal() {
+    pushUndo();
+    G.board = G.puzzle.solution.slice(); G.revealed = true; G.done = true; sel = null;
+    refresh(); setStatus('Solution shown. Try the next one?', '');
+  }
+
+  // ---------- golden confetti ----------
+  function confetti() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = $('confetti'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = window.innerWidth, H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cv.hidden = false;
+    const c = cv.getContext('2d'); c.scale(dpr, dpr);
+    const golds = ['#fff1b8', '#f3d27a', '#dcb871', '#c4953c', '#a8782a', '#ffe08a'];
+    const bx = $('board').getBoundingClientRect();
+    const ox = bx.left + bx.width / 2, oy = bx.top + bx.height * 0.35;
+    const parts = [];
+    for (let i = 0; i < 170; i++) {
+      const burst = i < 90, a = burst ? -Math.PI / 2 + (Math.random() - 0.5) * 2.2 : 0, sp = burst ? 6 + Math.random() * 9 : 0;
+      parts.push({
+        x: burst ? ox : Math.random() * W, y: burst ? oy : -20 - Math.random() * H * 0.6,
+        vx: Math.cos(a) * sp, vy: burst ? Math.sin(a) * sp : 1 + Math.random() * 2,
+        w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3,
+        flip: Math.random() * 6.3, vf: 0.08 + Math.random() * 0.15, col: golds[(Math.random() * golds.length) | 0],
+        round: Math.random() < 0.25, sway: Math.random() * 6.3
+      });
+    }
+    const t0 = performance.now();
+    (function frame(now) {
+      const el = now - t0;
+      c.clearRect(0, 0, W, H);
+      let alive = 0;
+      for (const p of parts) {
+        p.vy += 0.22; p.vx *= 0.985; p.vy = Math.min(p.vy, 4.2);
+        p.sway += 0.05; p.x += p.vx + Math.sin(p.sway) * 0.6; p.y += p.vy; p.rot += p.vr; p.flip += p.vf;
+        if (p.y > H + 20) continue;
+        alive++;
+        const sy = Math.cos(p.flip);
+        c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, sy);
+        c.globalAlpha = el > 3600 ? Math.max(0, 1 - (el - 3600) / 800) : 1;
+        c.fillStyle = Math.abs(sy) > 0.85 ? '#fff6d6' : p.col; // foil glint as it turns
+        if (p.round) { c.beginPath(); c.arc(0, 0, p.h * 0.7, 0, 6.3); c.fill(); } else c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        c.restore();
+      }
+      if (alive && el < 4400) requestAnimationFrame(frame); else { c.clearRect(0, 0, W, H); cv.hidden = true; }
+    })(t0);
+  }
+
+  // ---------- input: tap + drag ----------
+  let drag = null;
+  function targetAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    const w = el.closest('.well'); if (w) return { type: 'cell', idx: +w.dataset.cell };
+    if (el.closest('.loose')) return { type: 'loose' };
+    return null;
+  }
+  function onDown(e) {
+    if (G.done) return;
+    const w = e.target.closest('.well'), s = e.target.closest('.slot');
+    let piece = -1, from = null;
+    if (w && G.board[+w.dataset.cell] >= 0 && !G.locked[+w.dataset.cell]) { piece = G.board[+w.dataset.cell]; from = { from: 'board', idx: +w.dataset.cell }; }
+    else if (s && s.dataset.here) { piece = +s.dataset.piece; from = { from: 'loose', piece }; }
+    if (piece < 0) return;
+    drag = { piece, src: from, x: e.clientX, y: e.clientY, moving: false, el: e.target.closest('button'), id: e.pointerId };
+    try { drag.el.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moving && Math.hypot(dx, dy) > 8) {
+      drag.moving = true;
+      Sound.play('pick', E.co(drag.piece));
+      const g = document.createElement('div'); g.className = 'ghost-piece';
+      const sz = $('board').querySelector('.well').getBoundingClientRect().width;
+      g.style.width = g.style.height = sz + 'px'; g.innerHTML = pieceSVG(drag.piece);
+      document.body.appendChild(g); drag.ghost = g;
+      drag.el.style.opacity = '.3';
+    }
+    if (drag.moving) {
+      e.preventDefault();
+      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+      document.querySelectorAll('.well.target').forEach(n => n.classList.remove('target'));
+      const t = targetAt(e.clientX, e.clientY);
+      if (t && t.type === 'cell' && !G.locked[t.idx]) $('board').children[t.idx].classList.add('target');
+    }
+  }
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    document.querySelectorAll('.well.target').forEach(n => n.classList.remove('target'));
+    if (d.ghost) d.ghost.remove();
+    if (d.el) d.el.style.opacity = '';
+    if (!d.moving) return; // let click handle taps
+    d.el.dataset.skipClick = '1'; setTimeout(() => { if (d.el) delete d.el.dataset.skipClick; }, 0);
+    const t = targetAt(e.clientX, e.clientY);
+    showPlay();
+    if (t && t.type === 'cell') place(d.piece, t.idx);
+    else if (t && t.type === 'loose' && d.src.from === 'board') removeFrom(d.src.idx);
+    else refresh();
+  }
+  function onCancel() { if (!drag) return; if (drag.ghost) drag.ghost.remove(); if (drag.el) drag.el.style.opacity = ''; drag = null; document.querySelectorAll('.well.target').forEach(n => n.classList.remove('target')); }
+
+  function showPlay() {
+    if (!window.matchMedia('(orientation: portrait), (orientation: landscape) and (max-height: 620px)').matches) return;
+    const top = document.querySelector('.play').getBoundingClientRect().top;
+    if (top > 2) try { window.scrollBy({ top, behavior: 'smooth' }); } catch (_) { window.scrollBy(0, top); }
+  }
+  function onBoardClick(e) {
+    const w = e.target.closest('.well'); if (!w || w.dataset.skipClick || G.done) return;
+    const i = +w.dataset.cell;
+    if (sel) {
+      if (sel.from === 'board' && sel.idx === i) { sel = null; renderBoard(); return; }
+      const piece = sel.from === 'board' ? G.board[sel.idx] : sel.piece;
+      if (G.locked[i]) { Sound.play('deny'); setStatus('That chocolate came from a hint and stays put.'); return; }
+      place(piece, i); return;
+    }
+    if (G.board[i] >= 0) {
+      if (G.locked[i]) { Sound.play('deny'); setStatus('That chocolate came from a hint and stays put.'); return; }
+      sel = { from: 'board', idx: i }; Sound.play('pick', E.co(G.board[i])); renderBoard(); renderLoose();
+    }
+  }
+  function onLooseClick(e) {
+    const s = e.target.closest('.slot'); if (!s || s.dataset.skipClick || G.done) return;
+    showPlay();
+    if (sel && sel.from === 'board') { const idx = sel.idx; sel = null; removeFrom(idx); return; }
+    if (!s.dataset.here) { sel = null; renderLoose(); return; }
+    const p = +s.dataset.piece;
+    sel = sel && sel.from === 'loose' && sel.piece === p ? null : { from: 'loose', piece: p };
+    if (sel) Sound.play('pick', E.co(p));
+    renderBoard(); renderLoose();
+  }
+
+  // ---------- dialogs ----------
+  let lastFocus = null;
+  function open(id) { lastFocus = document.activeElement; const d = $(id); d.hidden = false; const f = d.querySelector('.btn.gold') || d.querySelector('button'); if (f) f.focus(); }
+  function close(d) { d.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  document.querySelectorAll('.scrim').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) close(d); });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim:not([hidden])').forEach(close);
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  });
+  function buildHelp() {
+    const L = $('legend');
+    const rows = [
+      [{ s: 1, k: -1 }, 'Outline only: this square holds a square chocolate of any color.'],
+      [{ s: -1, k: 2 }, 'Color only: this square holds a pink chocolate of any shape.'],
+      [{ s: 2, k: 0 }, 'Both: exactly the dark triangle.'],
+      [{ s: -1, k: -1 }, 'Blank: anything can go here, but the square is part of the clue.']
+    ];
+    L.innerHTML = rows.map(([x, t]) => `<div>${clueCellSVG(x)}</div><div>${t}</div>`).join('');
+    L.querySelectorAll('.cell').forEach(c => { c.style.width = c.style.height = '28px'; });
+    const ex = $('example');
+    const full = { h: 3, w: 3, fixed: true, cells: [{ r: 0, c: 0, s: 0, k: -1 }, { r: 1, c: 1, s: -1, k: 1 }, { r: 2, c: 2, s: 2, k: 2 }] };
+    const frag = { h: 1, w: 2, fixed: false, cells: [{ r: 0, c: 0, s: 1, k: -1 }, { r: 0, c: 1, s: -1, k: 0 }] };
+    ex.innerHTML = '';
+    const a = clueEl(full, 0, 22), b = clueEl(frag, 1, 22);
+    const ta = document.createElement('div'); ta.style.cssText = 'flex:1 1 160px;min-width:0'; ta.textContent = 'Left: round chocolate top-left, a milk one in the middle, the pink triangle bottom-right. Right: somewhere in the box, a square sits directly left of a dark chocolate.';
+    ex.append(a, b, ta);
+  }
+  function showStats() {
+    const body = $('statsBody');
+    body.innerHTML = LV.map(lv => {
+      const ks = Object.keys(solved).filter(k => k.startsWith(lv + ':'));
+      const best = ks.length ? Math.min(...ks.map(k => solved[k].best || solved[k].t)) : null;
+      const clean = ks.filter(k => !solved[k].h).length;
+      return `<div class="stats" style="grid-template-columns:1.3fr 1fr 1fr 1fr;align-items:center"><div style="text-align:left;background:none;padding:0"><b style="font-size:18px">${LV_NAME[lv]}</b></div><div><b>${ks.length}</b><span>Solved</span></div><div><b>${clean}</b><span>No hints</span></div><div><b>${best == null ? '–' : fmt(best)}</b><span>Fastest</span></div></div>`;
+    }).join('');
+    open('dlgStats');
+  }
+
+  function undo() { if (!G.undo.length || G.done) return; const u = G.undo.pop(); G.board = u.board; G.locked = u.locked; sel = null; setStatus(''); refresh(); }
+
+  // ---------- wire up ----------
+  const board = $('board'), loose = $('loose');
+  board.addEventListener('click', onBoardClick); loose.addEventListener('click', onLooseClick);
+  [board, loose].forEach(el => el.addEventListener('pointerdown', onDown));
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel);
+  $('undo').onclick = undo;
+  $('clear').onclick = () => { if (G.done) return; pushUndo(); for (let i = 0; i < 9; i++) if (!G.locked[i]) G.board[i] = -1; sel = null; setStatus(''); refresh(); };
+  $('hint').onclick = hint;
+  $('reveal').onclick = () => open('dlgConfirm');
+  $('confirmYes').onclick = () => { close($('dlgConfirm')); reveal(); };
+  $('prev').onclick = () => { if (G.puzzle.seed > 1) load(G.puzzle.level, G.puzzle.seed - 1); };
+  $('next').onclick = () => load(G.puzzle.level, G.puzzle.seed + 1);
+  $('winNext').onclick = () => { close($('dlgWin')); load(G.puzzle.level, G.puzzle.seed + 1); };
+  $('btnHelp').onclick = () => open('dlgHelp');
+  $('btnStats').onclick = showStats;
+  $('btnSettings').onclick = () => open('dlgSettings');
+  $('optMusic').checked = prefs.music; $('optSfx').checked = prefs.sfx;
+  Sound.setMusic(prefs.music); Sound.setSfx(prefs.sfx);
+  $('optMusic').onchange = e => { prefs.music = e.target.checked; savePrefs(); Sound.setMusic(prefs.music); };
+  $('optSfx').onchange = e => { prefs.sfx = e.target.checked; savePrefs(); Sound.setSfx(prefs.sfx); if (prefs.sfx) Sound.play('place', 1); };
+  $('optCheck').checked = prefs.check;
+  $('optCheck').onchange = e => { prefs.check = e.target.checked; savePrefs(); updateClueMarks(true); };
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderClues, 150); });
+
+  setInterval(() => {
+    const now = performance.now();
+    if (G && !G.done && !document.hidden && G.board.some((p, i) => p >= 0 && !G.locked[i]) ) { G.elapsed += (now - lastTick) / 1000; $('time').textContent = fmt(G.elapsed); if (Math.floor(G.elapsed) % 5 === 0) persist(); }
+    lastTick = now;
+  }, 1000);
+  document.addEventListener('visibilitychange', () => { lastTick = performance.now(); if (document.hidden && G) persist(); });
+
+  buildHelp();
+  load(LV.includes(prefs.level) ? prefs.level : 'beginner', prefs.num[prefs.level] || 1);
+  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); open('dlgHelp'); }
+  window.__bonbon = { get G() { return G; }, place, load };
+})();
+</script>
