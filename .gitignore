@@ -1,0 +1,5 @@
+# Private signing key: never commit this. Back it up somewhere safe instead.
+android/signing-key.pem
+*.apk
+__pycache__/
+dist/artifact.html
