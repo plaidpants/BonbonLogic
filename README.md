@@ -29,6 +29,9 @@ Puzzle numbers are seeds: Expert No. 42 is the same puzzle on every device.
 Copy the .apk to the phone, open it, and allow "Install unknown apps" for the app you opened it with.
 Play Protect may warn that the developer is unknown, because the app is self-signed rather than from Play.
 
+## Play online with your web browser
+https://plaidpants.github.io/BonbonLogic/BonbonLogic.html
+
 ## Sound
 Sound effects, background music and clue marks each have an on/off switch under the sliders button
 at the top of the screen. Audio starts after the first touch (browser rule). The Android app pauses
